@@ -185,7 +185,53 @@ abstract class AppDatabase : RoomDatabase() {
                 if (!columnExists(db, "saved_deadlines", "distance_type")) {
                     db.execSQL("ALTER TABLE saved_deadlines ADD COLUMN distance_type TEXT NOT NULL DEFAULT 'NONE'")
                 }
+
+                rebuildLegalRulesWithSummaryDefault(db)
             }
+        }
+
+        /**
+         * Databases created at versions 1-3 declared legal_rules.summary without a default.
+         * Room's v4+ schema declares DEFAULT '', so rebuild the table (keeping every row)
+         * when the default is missing.
+         */
+        private fun rebuildLegalRulesWithSummaryDefault(db: SupportSQLiteDatabase) {
+            var hasDefault = false
+            db.query("PRAGMA table_info(`legal_rules`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                val defaultIndex = cursor.getColumnIndex("dflt_value")
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIndex).equals("summary", ignoreCase = true)) {
+                        hasDefault = !cursor.isNull(defaultIndex)
+                    }
+                }
+            }
+            if (hasDefault) return
+            val columns = "id, action_name, duration, unit, distance_days, start_rule, law_article, notes, " +
+                "summary, trigger_event_type, trigger_event_label, court_type, category, distance_policy, " +
+                "extension_policy, law_name, article, official_source_url, effective_from, effective_to, " +
+                "last_reviewed_at, review_status"
+            db.execSQL("DROP TABLE IF EXISTS legal_rules_rebuild")
+            db.execSQL(
+                "CREATE TABLE `legal_rules_rebuild` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`action_name` TEXT NOT NULL, `duration` INTEGER NOT NULL, `unit` TEXT NOT NULL, " +
+                    "`distance_days` INTEGER NOT NULL, `start_rule` TEXT NOT NULL, `law_article` TEXT NOT NULL, " +
+                    "`notes` TEXT NOT NULL, `summary` TEXT NOT NULL DEFAULT '', " +
+                    "`trigger_event_type` TEXT NOT NULL DEFAULT 'ANNOUNCEMENT', " +
+                    "`trigger_event_label` TEXT NOT NULL DEFAULT 'تاريخ الإعلان أو صدور الحكم', " +
+                    "`court_type` TEXT NOT NULL DEFAULT 'مدني وتجاري', " +
+                    "`category` TEXT NOT NULL DEFAULT 'طرق الطعن', " +
+                    "`distance_policy` TEXT NOT NULL DEFAULT 'APPLICABLE', " +
+                    "`extension_policy` TEXT NOT NULL DEFAULT 'ARTICLE_18_COURTS', " +
+                    "`law_name` TEXT NOT NULL DEFAULT 'قانون المرافعات المدنية والتجارية', " +
+                    "`article` TEXT NOT NULL DEFAULT '', `official_source_url` TEXT NOT NULL DEFAULT '', " +
+                    "`effective_from` TEXT NOT NULL DEFAULT '1968-11-01', `effective_to` TEXT DEFAULT NULL, " +
+                    "`last_reviewed_at` TEXT NOT NULL DEFAULT '2026-10-13', " +
+                    "`review_status` TEXT NOT NULL DEFAULT 'NEEDS_REVIEW')"
+            )
+            db.execSQL("INSERT INTO legal_rules_rebuild ($columns) SELECT $columns FROM legal_rules")
+            db.execSQL("DROP TABLE legal_rules")
+            db.execSQL("ALTER TABLE legal_rules_rebuild RENAME TO legal_rules")
         }
 
         /**
