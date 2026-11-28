@@ -169,4 +169,22 @@ class CalculateDeadlineAdvisoryTest {
             }
         }
     }
+
+    @Test fun estimatedHolidayDoesNotExtendButWarnsLoudly() = runBlocking {
+        val estimated = Holiday(
+            holidayDate = LocalDate.parse("2027-01-07"),
+            name = "عيد الميلاد المجيد",
+            verificationStatus = "ESTIMATED"
+        )
+        val rule = LegalRule(
+            id = 33, actionName = "استئناف مدني",
+            duration = 40, unit = DurationUnit.DAYS,
+            startRule = StartRule.NEXT_DAY, reviewStatus = "VERIFIED_ACCURATE"
+        )
+        val result = calculator(listOf(estimated))(LocalDate.parse("2026-11-28"), rule)
+        // The estimate never moves the computed day by itself...
+        assertEquals(LocalDate.parse("2027-01-07"), result.finalDeadline)
+        // ...but the user hears that a decision confirming it would.
+        assertTrue(result.warnings.any { it.contains("تقديرية") && it.contains("2027-01-09") })
+    }
 }

@@ -1,5 +1,7 @@
 package com.ateflaw.legaldeadlines.domain.usecase
 
+import com.ateflaw.legaldeadlines.domain.calculator.CourtDayClassifier
+import com.ateflaw.legaldeadlines.domain.calculator.CourtDayType
 import com.ateflaw.legaldeadlines.domain.calculator.LegalDeadlineCalculator
 import com.ateflaw.legaldeadlines.domain.calculator.LegalRuleSafety
 import com.ateflaw.legaldeadlines.domain.model.DeadlineResult
@@ -61,9 +63,50 @@ class CalculateDeadlineUseCase(
             listOf("يُعرض انتهاء المدة دون ترحيل تلقائي. راجع قواعد الجهة المختصة.")
         }
 
+        // Estimated dates never extend the deadline on their own; if confirming them would
+        // move the final day, say so loudly instead of failing silently in either direction.
+        val estimatedWarnings = if (rule.extensionPolicy == "ARTICLE_18_COURTS") {
+            val estimatedByDate = holidaysList
+                .filter { it.verificationStatus == "ESTIMATED" }
+                .associate { it.holidayDate to it.name }
+            if (estimatedByDate.isEmpty()) {
+                emptyList()
+            } else {
+                var cursor = result.finalDeadline
+                val affected = mutableListOf<Pair<LocalDate, String>>()
+                var guard = 0
+                while (guard < 370) {
+                    guard++
+                    val estimatedName = estimatedByDate[cursor]
+                    when {
+                        estimatedName != null -> {
+                            affected += cursor to estimatedName
+                            cursor = cursor.plusDays(1)
+                        }
+                        holidayMap.containsKey(cursor) -> cursor = cursor.plusDays(1)
+                        CourtDayClassifier.classify(cursor, false) == CourtDayType.WEEKLY_REST ->
+                            cursor = cursor.plusDays(1)
+                        else -> break
+                    }
+                }
+                if (affected.isEmpty()) {
+                    emptyList()
+                } else {
+                    val names = affected.joinToString("، ") { (day, name) -> "$name ($day)" }
+                    listOf(
+                        "النتيجة تعتمد على عطلات تقديرية لم يصدر بها قرار رسمي: $names. " +
+                            "إن صدر القرار مؤكداً لها يمتد الميعاد إلى $cursor. " +
+                            "راجع التاريخ الرسمي قبل الميعاد بأسبوع."
+                    )
+                }
+            }
+        } else {
+            emptyList()
+        }
+
         result.copy(
             explanation = "تاريخ حسابي للمراجعة.\n" + result.explanation,
-            warnings = (reviewWarnings + result.warnings + holidayWarnings).distinct(),
+            warnings = (reviewWarnings + result.warnings + holidayWarnings + estimatedWarnings).distinct(),
             isProvisional = true
         )
     }

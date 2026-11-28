@@ -22,10 +22,19 @@ internal data class HolidayFeed(
             .map { it.copy(verificationStatus = "UNVERIFIED") })
             .sortedBy(Holiday::holidayDate)
 
-    fun acceptsUpdate(previous: HolidayFeed): Boolean =
-        revision > previous.revision && publishedOn >= previous.publishedOn &&
+    fun acceptsUpdate(previous: HolidayFeed): Boolean {
+        val progression = revision > previous.revision && publishedOn >= previous.publishedOn &&
             previous.holidays.all { it.holidayDate in byDate || it.holidayDate in superseded } &&
             previous.superseded.all { it in byDate || it in superseded }
+        if (!progression) return false
+        // A date confirmed by an official decision may never silently come back as an estimate.
+        val previousByDate = previous.holidays.associateBy(Holiday::holidayDate)
+        return holidays.none { updated ->
+            val prior = previousByDate[updated.holidayDate]
+            prior?.verificationStatus == "VERIFIED_OFFICIAL" &&
+                updated.verificationStatus != "VERIFIED_OFFICIAL"
+        }
+    }
 
     companion object {
         private const val MAX_BYTES = 1024 * 1024
@@ -51,7 +60,8 @@ internal data class HolidayFeed(
         fun parse(bytes: ByteArray): HolidayFeed {
             require(bytes.size in 1..MAX_BYTES)
             val json = JSONObject(bytes.toString(Charsets.UTF_8))
-            require(json.get("schemaVersion") == 1)
+            val schema = json.get("schemaVersion")
+            require(schema == 1 || schema == 2) { "Unsupported calendar schema version" }
             val revision = json.get("revision")
             require(revision is Int && revision > 0)
             val publishedOn = json.date("publishedOn")
@@ -59,13 +69,30 @@ internal data class HolidayFeed(
             require(rows.length() > 0)
             val holidays = (0 until rows.length()).map { index ->
                 val row = rows.getJSONObject(index)
-                Holiday(
-                    holidayDate = row.date("date"),
-                    name = row.text("name"),
-                    verificationStatus = "VERIFIED_OFFICIAL",
-                    sourceUrl = row.officialSource(),
-                    decision = row.text("decision")
-                )
+                // Schema 1 predates explicit statuses: every published row was an official decision.
+                val status = if (schema == 2) row.text("status") else "official"
+                require(status == "official" || status == "estimated") { "Unknown holiday status" }
+                if (status == "official") {
+                    Holiday(
+                        holidayDate = row.date("date"),
+                        name = row.text("name"),
+                        verificationStatus = "VERIFIED_OFFICIAL",
+                        sourceUrl = row.officialSource(),
+                        decision = row.text("decision")
+                    )
+                } else {
+                    // An estimate must never look like a sourced decision: no sourceUrl allowed.
+                    require(!row.has("sourceUrl")) {
+                        "An estimated holiday must not carry an official source"
+                    }
+                    Holiday(
+                        holidayDate = row.date("date"),
+                        name = row.text("name"),
+                        verificationStatus = "ESTIMATED",
+                        sourceUrl = "",
+                        decision = row.text("decision")
+                    )
+                }
             }.sortedBy(Holiday::holidayDate)
             val dates = holidays.map(Holiday::holidayDate).toSet()
             require(dates.size == holidays.size)
