@@ -69,7 +69,7 @@ flowchart LR
 
 - الحد الأدنى للنظام: Android 7.0 (API 24).
 - لا ترفع مفاتيح التوقيع أو الأسرار أو ملفات الإعداد المحلية إلى Git.
-- خدمات التقويم الخارجية قد تحتاج إعدادًا منفصلًا (مفتاح API في `local.properties`).
+- يحمّل التطبيق [تقويم العطلات الرسمي](docs/egypt-holiday-calendar.md) من هذا المستودع ويحتفظ بنسخة للعمل دون اتصال.
 
 ### تنبيه قانوني مهم
 
@@ -113,7 +113,7 @@ Open the repo in a recent **Android Studio**, install the Android SDK, then run:
 ./gradlew :app:assembleDebug
 ```
 
-Requires Android 7.0 (API 24) or later. Never commit signing keys, secrets or local configuration. Calendar-related services may need a separate API key in `local.properties`.
+Requires Android 7.0 (API 24) or later. Never commit signing keys, secrets or local configuration. The app loads the [official holiday calendar](docs/egypt-holiday-calendar.md) from this repository and keeps a copy for offline use.
 
 ### Legal notice
 
