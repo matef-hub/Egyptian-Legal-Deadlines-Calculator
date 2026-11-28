@@ -1052,8 +1052,9 @@ fun CalculatorScreenContent(
         ) {
             val baseContext = LocalContext.current
             val arabicLocale = remember { Locale.forLanguageTag("ar-EG-u-nu-arab") }
-            val arabicConfiguration = remember(baseContext) {
-                Configuration(baseContext.resources.configuration).apply {
+            val currentConfiguration = LocalConfiguration.current
+            val arabicConfiguration = remember(currentConfiguration) {
+                Configuration(currentConfiguration).apply {
                     setLocale(arabicLocale)
                     setLayoutDirection(arabicLocale)
                 }
