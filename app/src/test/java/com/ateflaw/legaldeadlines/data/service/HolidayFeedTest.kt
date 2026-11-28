@@ -36,7 +36,7 @@ class HolidayFeedTest {
         val previous = HolidayFeed.parse(source)
         val json = JSONObject(source.toString(Charsets.UTF_8))
         assertFalse(previous.acceptsUpdate(previous))
-        val current = HolidayFeed.parse(json.put("revision", 2).toString().toByteArray())
+        val current = HolidayFeed.parse(json.put("revision", previous.revision + 1).toString().toByteArray())
         assertTrue(current.acceptsUpdate(previous))
         assertFalse(previous.acceptsUpdate(current))
         json.getJSONArray("holidays").remove(0)
