@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,9 +46,14 @@ fun HolidayStatusBar(
     val dateText = DateFormatterUtils.formatArabicDateWithDay(todayDate)
     val isWorkingDay = dayType == CourtDayType.WORKING_DAY
     val statusLabel = when (dayType) {
-        CourtDayType.WEEKLY_REST -> "عطلة أسبوعية"
-        CourtDayType.OFFICIAL_HOLIDAY -> "عطلة رسمية"
-        CourtDayType.WORKING_DAY -> "يوم عمل حسب التقويم"
+        CourtDayType.WEEKLY_REST -> "إجازة أسبوعية يوم الجمعة"
+        CourtDayType.OFFICIAL_HOLIDAY ->
+            if (!holidayName.isNullOrBlank() && holidayName.length <= 14) {
+                "إجازة رسمية: $holidayName"
+            } else {
+                "إجازة رسمية"
+            }
+        CourtDayType.WORKING_DAY -> "يوم عمل"
     }
     val statusBackground = if (isWorkingDay) {
         MaterialTheme.colorScheme.tertiaryContainer
@@ -85,31 +91,19 @@ fun HolidayStatusBar(
                 Text(
                     text = dateText,
                     modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(statusBackground)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = if (isWorkingDay) Icons.Default.Work else Icons.Default.EventBusy,
-                        contentDescription = null,
-                        tint = statusForeground,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = statusForeground
-                    )
+                if (isWorkingDay) {
+                    StatusBadge(statusLabel, true, statusBackground, statusForeground)
                 }
+            }
+
+            if (!isWorkingDay) {
+                StatusBadge(statusLabel, false, statusBackground, statusForeground)
             }
 
             if (isTodayHoliday && !holidayName.isNullOrBlank()) {
@@ -125,6 +119,36 @@ fun HolidayStatusBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun StatusBadge(
+    label: String,
+    isWorkingDay: Boolean,
+    background: Color,
+    foreground: Color
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(background)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = if (isWorkingDay) Icons.Default.Work else Icons.Default.EventBusy,
+            contentDescription = null,
+            tint = foreground,
+            modifier = Modifier.size(15.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = foreground
+        )
     }
 }
 
