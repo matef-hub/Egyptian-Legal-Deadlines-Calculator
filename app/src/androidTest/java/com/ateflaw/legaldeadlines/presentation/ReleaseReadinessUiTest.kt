@@ -12,6 +12,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -64,8 +65,11 @@ class ReleaseReadinessUiTest {
             }
         }
 
-        compose.onNodeWithText(warning).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(notes).performScrollTo().assertIsDisplayed()
+        // Warnings and rule notes live behind the alert icon in the result card.
+        compose.onNodeWithContentDescription("تنبيهات وملاحظات").performClick()
+        compose.onNodeWithText(warning).assertIsDisplayed()
+        compose.onNodeWithText(notes).assertIsDisplayed()
+        compose.onNodeWithText("حسناً").performClick()
         compose.onNodeWithText("حفظ تاريخ استرشادي").performScrollTo().assertIsDisplayed()
     }
 
