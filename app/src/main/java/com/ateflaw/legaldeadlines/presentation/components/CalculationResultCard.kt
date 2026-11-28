@@ -4,12 +4,11 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.CalendarContract
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
@@ -28,10 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Button
@@ -40,9 +39,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,13 +75,13 @@ import java.time.ZoneId
 
 @Composable
 fun CalculationResultCard(
+    modifier: Modifier = Modifier,
     result: DeadlineResult,
     isSaved: Boolean,
     initialReminderDays: Int? = 3,
     onReminderDaysChanged: (Int?) -> Unit = {},
     onSaveClick: (Int?) -> Unit = {},
     onBackClick: () -> Unit = {},
-    modifier: Modifier = Modifier,
     dateFocusModifier: Modifier = Modifier
 ) {
     val finalDateFormatted = DateFormatterUtils.formatArabicFullDate(result.finalDeadline)
@@ -89,6 +90,7 @@ fun CalculationResultCard(
     val context = LocalContext.current
     var proactiveReminderDays by remember(initialReminderDays) { mutableIntStateOf(initialReminderDays ?: 0) }
     var isTimelineExpanded by rememberSaveable(result.finalDeadline.toString()) { mutableStateOf(false) }
+    var showWarningsDialog by rememberSaveable { mutableStateOf(false) }
     val reviewDetails = buildString {
         if (result.warnings.isNotEmpty()) {
             append("\n\nتنبيهات للمراجعة:\n")
@@ -171,6 +173,7 @@ fun CalculationResultCard(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
             // Header Row: Check Icon + Title "الميعاد النهائي"
+            val hasWarnings = result.warnings.isNotEmpty() || result.notes.isNotBlank()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -185,12 +188,21 @@ fun CalculationResultCard(
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
 
-                Icon(
-                    imageVector = if (result.isProvisional) Icons.Default.Info else Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (hasWarnings) {
+                        IconButton(
+                            onClick = { showWarningsDialog = true },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Error,
+                                contentDescription = "تنبيهات وملاحظات",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             // A compact, baseline-consistent primary date display.
@@ -236,46 +248,6 @@ fun CalculationResultCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
                     )
-                }
-            }
-
-            if (result.warnings.isNotEmpty() || result.notes.isNotBlank()) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "تنبيهات وملاحظات للمراجعة",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        result.warnings.distinct().forEach { warning ->
-                            Text(
-                                text = warning,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                        if (result.notes.isNotBlank()) {
-                            Text(
-                                text = "ملاحظات القاعدة",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Text(
-                                text = result.notes,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
                 }
             }
 
@@ -543,6 +515,57 @@ fun CalculationResultCard(
                     )
                 }
             }
+    }
+
+    if (showWarningsDialog) {
+        AlertDialog(
+            onDismissRequest = { showWarningsDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            title = {
+                Text(
+                    text = "تنبيهات وملاحظات",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    result.warnings.distinct().forEach { warning ->
+                        Text(
+                            text = warning,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    if (result.notes.isNotBlank()) {
+                        if (result.warnings.isNotEmpty()) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        }
+                        Text(
+                            text = "ملاحظات القاعدة",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = result.notes,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showWarningsDialog = false }) {
+                    Text("حسناً")
+                }
+            }
+        )
     }
 }
 
