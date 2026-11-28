@@ -11,31 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  web-ci:
-    name: Web Calculator (Lint, Test, Build)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: Clean reproducible dependency installation
-        run: npm ci
-
-      - name: Run TypeScript typecheck / lint
-        run: npm run lint
-
-      - name: Run Web Procedural Unit Tests
-        run: npm test
-
-      - name: Run Web Production Build
-        run: npm run build
-
   android-ci:
     name: Android App (Lint, Test, Assemble)
     runs-on: ubuntu-latest

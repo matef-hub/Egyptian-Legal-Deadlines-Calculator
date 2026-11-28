@@ -245,12 +245,14 @@ fun CalculatorScreenContent(
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)
             ) {
                 CalculationResultCard(
+                    modifier = Modifier,
                     result = uiState.result,
                     isSaved = uiState.isSavedSuccessfully,
                     initialReminderDays = uiState.proactiveReminderDays,
                     onReminderDaysChanged = onReminderDaysChanged,
                     onSaveClick = { days -> onSaveCurrentDeadline(days) },
-                    onBackClick = { onResetCalculation() }
+                    onBackClick = { onResetCalculation() },
+                    dateFocusModifier = Modifier
                 )
             }
         } else {
