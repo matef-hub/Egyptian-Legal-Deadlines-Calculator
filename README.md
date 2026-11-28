@@ -48,18 +48,14 @@ flowchart LR
 
 ### لقطات من التطبيق
 
-> **قريبًا:** لقطات الشاشة قيد الإضافة. المسار المخصص لها: [`docs/screenshots/`](docs/screenshots/).
-
-<!--
-عند توفر الصور، ضعها في docs/screenshots/ بنفس الأسماء التالية وأزل علامات التعليق:
-
 <p align="center">
-  <img src="docs/screenshots/01-calculator.png" width="22%" alt="شاشة حاسبة المواعيد" />
-  <img src="docs/screenshots/02-result.png" width="22%" alt="نتيجة الاحتساب مع السند" />
-  <img src="docs/screenshots/03-holidays.png" width="22%" alt="شاشة العطلات" />
-  <img src="docs/screenshots/04-saved.png" width="22%" alt="المحفوظات" />
+  <img src="docs/screenshots/01-home.svg" width="23%" alt="الشاشة الرئيسية" />
+  <img src="docs/screenshots/02-calculator.svg" width="23%" alt="حاسبة المواعيد" />
+  <img src="docs/screenshots/03-holidays.svg" width="23%" alt="العطلات" />
+  <img src="docs/screenshots/04-guide.svg" width="23%" alt="دليل المواعيد" />
 </p>
--->
+
+<p align="center"><sub>الرئيسية · الحاسبة · العطلات · دليل المواعيد</sub></p>
 
 ### البناء والتشغيل
 
@@ -107,7 +103,7 @@ flowchart LR
 
 ### Screenshots
 
-Coming soon. Placeholder folder: [`docs/screenshots/`](docs/screenshots/).
+See the gallery above: home, calculator, holidays, deadlines guide. Files live in [`docs/screenshots/`](docs/screenshots/).
 
 ### Build
 
