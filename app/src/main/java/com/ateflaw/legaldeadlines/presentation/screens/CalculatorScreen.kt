@@ -70,7 +70,12 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -1045,7 +1050,24 @@ fun CalculatorScreenContent(
                 }
             }
         ) {
-            DatePicker(state = datePickerState)
+            val baseContext = LocalContext.current
+            val arabicLocale = remember { Locale.forLanguageTag("ar-EG-u-nu-arab") }
+            val currentConfiguration = LocalConfiguration.current
+            val arabicConfiguration = remember(currentConfiguration) {
+                Configuration(currentConfiguration).apply {
+                    setLocale(arabicLocale)
+                    setLayoutDirection(arabicLocale)
+                }
+            }
+            val arabicContext = remember(baseContext, arabicConfiguration) {
+                baseContext.createConfigurationContext(arabicConfiguration)
+            }
+            CompositionLocalProvider(
+                LocalContext provides arabicContext,
+                LocalConfiguration provides arabicConfiguration
+            ) {
+                DatePicker(state = datePickerState)
+            }
         }
     }
 }
