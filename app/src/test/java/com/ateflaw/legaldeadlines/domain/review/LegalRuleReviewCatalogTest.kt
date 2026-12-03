@@ -18,7 +18,7 @@ class LegalRuleReviewCatalogTest {
         }
     }
     @Test fun knownCorrectionsAreNeverSilencedByChangingDuration() {
-        assertEquals(setOf(131L, 132L, 159L, 161L), LegalRuleReviewCatalog.correctionIds())
+        assertEquals(setOf(7L, 26L, 121L, 131L, 132L, 133L, 145L, 156L, 159L, 161L), LegalRuleReviewCatalog.correctionIds())
         val old = LegalRuleSeedData.getSeedRules().first { it.id == 159L }
         assertEquals(AuditLevel.CORRECTION, LegalRuleReviewCatalog.finding(old.copy(duration = 3)).level)
     }
