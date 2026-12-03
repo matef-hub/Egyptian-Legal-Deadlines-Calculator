@@ -139,6 +139,29 @@ class CalculateDeadlineAdvisoryTest {
         })
     }
 
+    @Test fun laborSettlementAddsCommitteeAndHearingRulesAsUnverified() {
+        val editions = ReleaseRuleCatalog.editions(LegalRuleSeedData.getSeedRules()).associateBy { it.id }
+        val committee = editions.getValue(ReleaseRuleCatalog.SETTLEMENT_COMMITTEE_ID)
+        val hearing = editions.getValue(ReleaseRuleCatalog.LABOR_COURT_HEARING_ID)
+        assertEquals(21L, committee.duration)
+        assertEquals(20L, hearing.duration)
+        assertTrue(committee.lawArticle.contains("149"))
+        assertTrue(hearing.lawArticle.contains("150"))
+        assertEquals("NEEDS_REVIEW", committee.reviewStatus)
+        assertEquals("NEEDS_REVIEW", hearing.reviewStatus)
+        assertTrue(LegalRuleSeedData.getSeedRules().none { it.notes.contains("45 يوم") && it.id == 156L })
+    }
+
+    @Test fun auditCorrectionsAreAppliedToSeedRules() {
+        val r = LegalRuleSeedData.getSeedRules().associateBy { it.id }
+        assertTrue(r.getValue(145).lawArticle.contains("المادة 13 "))
+        assertTrue(r.getValue(26).lawArticle.contains("197"))
+        assertEquals(24L, r.getValue(7).duration)
+        assertEquals(DurationUnit.HOURS, r.getValue(7).unit)
+        assertTrue(!r.getValue(121).actionName.contains("مخالفات"))
+        assertTrue(r.getValue(133).lawArticle.contains("1920"))
+    }
+
     @Test fun verifiedRuleRemainsAdvisoryWhenHolidayCoverageIsNotConfirmedComplete() = runBlocking {
         val calculate = calculator(listOf(
                 Holiday(

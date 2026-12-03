@@ -6,6 +6,8 @@ import com.ateflaw.legaldeadlines.domain.model.LegalRule
 internal object ReleaseRuleCatalog {
     const val SETTLEMENT_CURRENT_ID = -156L
     const val SETTLEMENT_PRE_2008_ID = -180156L
+    const val SETTLEMENT_COMMITTEE_ID = -149156L
+    const val LABOR_COURT_HEARING_ID = -150156L
     const val REGISTRATION_CURRENT_ID = -147L
     const val REGISTRATION_CERTIFICATE_ID = -350147L
     const val WORK_NOTICE_CURRENT_ID = -159L
@@ -76,7 +78,11 @@ internal object ReleaseRuleCatalog {
         )
         val laborCurrent = listOf(
             currentLabor(SETTLEMENT_CURRENT_ID, "طلب التسوية الودية للنزاع العمالي الفردي (قانون ١٤/٢٠٢٥)",
-                10, 149, DISPUTE_DATE, "لكل طرف طلب التسوية خلال عشرة أيام من نشوء النزاع. المادة ١٥٠ تنظم الإحالة عند تعذر التسوية."),
+                10, 149, DISPUTE_DATE, "لكل طرف طلب التسوية خلال عشرة أيام من نشوء النزاع. المادة ١٥٠ تنظم الإحالة عند تعذر التسوية. تنتهي اللجنة من أعمالها خلال ٢١ يومًا من تقديم الطلب، وتحدد المحكمة جلسة خلال ٢٠ يومًا (قاعدتان مستقلتان). في دعاوى الفصل تفصل المحكمة على وجه الاستعجال خلال ٣ أشهر من أول جلسة، وهذه معلومة فقط وليست ميعادًا يحسبه التطبيق."),
+            currentLabor(SETTLEMENT_COMMITTEE_ID, "انتهاء لجنة التسوية الودية من أعمالها (قانون ١٤/٢٠٢٥)",
+                21, 149, "تاريخ تقديم طلب التسوية الودية", "يجب أن تنتهي اللجنة من أعمالها خلال واحد وعشرين يومًا من تاريخ تقديم الطلب. إن تمت التسوية يثبتها رئيس اللجنة في محضر يوقعه الطرفان ويحال إلى قاضي الأمور الوقتية بالمحكمة العمالية.").copy(reviewStatus = "NEEDS_REVIEW"),
+            currentLabor(LABOR_COURT_HEARING_ID, "تحديد جلسة أمام المحكمة العمالية بعد تعذر التسوية (قانون ١٤/٢٠٢٥)",
+                20, 150, "تاريخ تقديم طلب الإحالة إلى المحكمة العمالية", "عند تعذر التسوية تحال الأوراق إلى المحكمة العمالية بطلب أي من الطرفين، ويحدد قلم الكتاب جلسة خلال عشرين يومًا من تاريخ الطلب.").copy(reviewStatus = "NEEDS_REVIEW"),
             currentLabor(REGISTRATION_CURRENT_ID, "قيد العامل غير الحاصل على شهادة قيد (قانون ١٤/٢٠٢٥)",
                 30, 33, "تاريخ تسلّم العامل العمل", "عند تشغيل عامل بغير شهادة قيد، يقيد صاحب العمل اسمه بالجهة الإدارية المختصة خلال ثلاثين يومًا."),
             currentLabor(REGISTRATION_CERTIFICATE_ID, "إعادة شهادة قيد العامل إلى الجهة الإدارية (قانون ١٤/٢٠٢٥)",
