@@ -1,6 +1,7 @@
 package com.ateflaw.legaldeadlines.data.review
 
 import android.content.Context
+import com.ateflaw.legaldeadlines.domain.model.DurationUnit
 import com.ateflaw.legaldeadlines.domain.model.LegalRule
 import com.ateflaw.legaldeadlines.data.entity.LegalRuleEntity
 import androidx.room.withTransaction
@@ -57,7 +58,7 @@ object ReviewedWorkbookImporter {
                     effectiveTo = expiry,
                     kind = item.normalizedKind,
                     duration = if (legacyLabor) null else item.correctedDuration,
-                    unit = if (item.method == "ساعات") "DAYS" else item.correctedUnit,
+                    unit = if (item.method == "ساعات") { if (seed.unit == DurationUnit.HOURS) null else "DAYS" } else item.correctedUnit,
                     correctedActionName = if (legacyLabor) null else item.correctedActionName,
                     correctedLawArticle = if (legacyLabor) null else item.correctedLawArticle
                 )
