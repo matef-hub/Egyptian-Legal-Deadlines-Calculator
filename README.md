@@ -49,13 +49,18 @@ flowchart LR
 ### لقطات من التطبيق
 
 <p align="center">
-  <img src="docs/screenshots/01-home.svg" width="23%" alt="الشاشة الرئيسية" />
-  <img src="docs/screenshots/02-calculator.svg" width="23%" alt="حاسبة المواعيد" />
-  <img src="docs/screenshots/03-holidays.svg" width="23%" alt="العطلات" />
-  <img src="docs/screenshots/04-guide.svg" width="23%" alt="دليل المواعيد" />
+  <img src="docs/screenshots/home.png" width="23%" alt="الشاشة الرئيسية" />
+  <img src="docs/screenshots/calculator.png" width="23%" alt="حاسبة المواعيد" />
+  <img src="docs/screenshots/result.png" width="23%" alt="اختيار الإجراء وبيانات الحساب" />
+  <img src="docs/screenshots/holidays.png" width="23%" alt="العطلات" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/saved.png" width="23%" alt="المحفوظات" />
+  <img src="docs/screenshots/guide.png" width="23%" alt="دليل القواعد" />
+  <img src="docs/screenshots/about.png" width="23%" alt="عن البرنامج" />
 </p>
 
-<p align="center"><sub>الرئيسية · الحاسبة · العطلات · دليل المواعيد</sub></p>
+<p align="center"><sub>لقطات حقيقية من نسخة debug على محاكي أندرويد، بالبيانات الافتراضية فقط. الرئيسية · الحاسبة · اختيار الإجراء · العطلات · المحفوظات · الدليل · عن البرنامج</sub></p>
 
 ### البناء والتشغيل
 
@@ -103,7 +108,7 @@ flowchart LR
 
 ### Screenshots
 
-See the gallery above: home, calculator, holidays, deadlines guide. Files live in [`docs/screenshots/`](docs/screenshots/).
+See the gallery above: real captures of home, calculator, holidays, saved deadlines, rules guide and about. Files live in [`docs/screenshots/`](docs/screenshots/).
 
 ### Build
 
