@@ -1,0 +1,98 @@
+name: Publish signed APK release (manual, owner key)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type PUBLISH to build the owner-signed APK from main and create a GitHub Release."
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  signed-github-release:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PUBLISH'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: android-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Restore owner-held signing key from Actions secrets
+        env:
+          MEEAD_KEYSTORE_BASE64: ${{ secrets.MEEAD_KEYSTORE_BASE64 }}
+          MEEAD_STORE_PASSWORD: ${{ secrets.MEEAD_STORE_PASSWORD }}
+          MEEAD_KEY_ALIAS: ${{ secrets.MEEAD_KEY_ALIAS }}
+          MEEAD_KEY_PASSWORD: ${{ secrets.MEEAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${MEEAD_KEYSTORE_BASE64:?Missing MEEAD_KEYSTORE_BASE64 secret}"
+          : "${MEEAD_STORE_PASSWORD:?Missing MEEAD_STORE_PASSWORD secret}"
+          : "${MEEAD_KEY_ALIAS:?Missing MEEAD_KEY_ALIAS secret}"
+          : "${MEEAD_KEY_PASSWORD:?Missing MEEAD_KEY_PASSWORD secret}"
+          KEYSTORE="$RUNNER_TEMP/meead-release.jks"
+          printf '%s' "$MEEAD_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          echo "MEEAD_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+      - name: Test and assemble signed release APK
+        env:
+          MEEAD_STORE_PASSWORD: ${{ secrets.MEEAD_STORE_PASSWORD }}
+          MEEAD_KEY_ALIAS: ${{ secrets.MEEAD_KEY_ALIAS }}
+          MEEAD_KEY_PASSWORD: ${{ secrets.MEEAD_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleRelease --stacktrace
+      - name: Verify signature and write release notes
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          SIGNER="$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
+          "$SIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/sig.txt"
+          CERT=$(grep -m1 'certificate SHA-256 digest' "$RUNNER_TEMP/sig.txt" | awk '{print $NF}')
+          VN=$(grep -m1 'versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          cp "$APK" "meead-${VN}.apk"
+          sha256sum "meead-${VN}.apk" > "meead-${VN}.apk.sha256"
+          SHA=$(awk '{print $1}' "meead-${VN}.apk.sha256")
+          echo "VN=$VN" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          إصدار ميعاد ${VN} لأندرويد، موقّع بمفتاح نشر ثابت يملكه المطوّر (وليس مفتاح debug). غير منشور على Google Play.
+          Meead ${VN} for Android, signed with a fixed release key held by the developer (not a debug key). Not on Google Play.
+
+          Built from main at commit ${GITHUB_SHA::7}. Package id: com.ateflaw.legaldeadlines
+
+          SHA-256 of meead-${VN}.apk:
+          ${SHA}
+          Signing certificate SHA-256:
+          ${CERT}
+
+          Check the file after download: \`sha256sum meead-${VN}.apk\` (Linux/macOS) or \`certutil -hashfile meead-${VN}.apk SHA256\` (Windows). It must match the line above.
+
+          Permissions (AndroidManifest.xml): INTERNET, ACCESS_NETWORK_STATE, POST_NOTIFICATIONS (deadline reminders). Nothing else.
+
+          Why Android warns on install:
+          - Android asks you to allow "install unknown apps" for the browser or file manager you used, because the file does not come from Google Play. This is normal for any APK outside Play.
+          - Google Play Protect may say "unknown app" or offer a scan, because the developer is not registered with Google. Choose More details, then Install anyway, only if the SHA-256 above matches.
+          - The source code is in this repository.
+
+          This build has a different package id from the debug pre-release v0.1.0-debug (which ends in .legalreview), so both can be installed side by side. They do not share data.
+
+          Legal results are advisory. Check the official texts, the facts and the holidays before relying on any deadline.
+          NOTES
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "v${VN}" "meead-${VN}.apk" "meead-${VN}.apk.sha256" \
+            --target "$GITHUB_SHA" --title "ميعاد ${VN}" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Remove signing key from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/meead-release.jks"
