@@ -1,133 +1,79 @@
 <div align="center">
 
-<img src="assets/readme-cover.svg" alt="ميعاد - Meead" width="100%" />
+<img src="assets/readme-cover.svg" alt="ميعاد" width="100%" />
 
-# ميعاد | Meead
+# ميعاد
 
-### مساعدك في مراجعة المواعيد القانونية المصرية
-**Your assistant for reviewing Egyptian legal deadlines**
-
-تطبيق أندرويد للمحامين، مكتوب بـ Kotlin و Jetpack Compose
-
-![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Min SDK](https://img.shields.io/badge/minSdk-24-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-
-[العربية](#العربية) · [English](#english)
+### مساعد المحامي في حساب ومراجعة المواعيد القانونية المصرية
 
 </div>
 
 ---
 
-## العربية
+## التطبيق ده لمين
 
-### فكرة التطبيق
+للمحامي المصري اللي عايز يعرف آخر ميعاد لإجراء معيّن (طعن، استئناف، معارضة، إعلان...) من غير ما يحسب الأيام والعطلات بإيده في كل مرة.
 
-**ميعاد** يساعد المحامين على احتساب ومراجعة المواعيد الإجرائية في ضوء القواعد القانونية والعطلات الرسمية. التطبيق لا يكتفي بإظهار التاريخ النهائي، بل يعرض الطريق الكامل للوصول إليه: الواقعة، القاعدة، عدد الأيام، أثر العطلات، ثم السند القانوني، حتى تقدر تراجع كل خطوة بنفسك.
+## بيعمل إيه
 
-### المميزات
+- **يحسب الميعاد بالأيام** بدل الحساب اليدوي.
+- **يعرض الطريق كله مش النتيجة بس**: الواقعة اللي بدأ منها الميعاد، القاعدة المطبقة، عدد الأيام، أثر العطلات، ثم السند القانوني. تقدر تراجع كل خطوة لوحدك.
+- **يراعي العطلات الرسمية** اللي بتأثر على حساب الميعاد.
+- **مكتبة قواعد قانونية بالعربي**، لكل قاعدة السند القانوني وملاحظات توضيحية.
+- **يحفظ الحسابات** اللي عملتها وترجع لها بعدين.
+- **دليل استخدام** جوه التطبيق نفسه.
+- **يعمل من غير إنترنت**.
 
-- **مكتبة قواعد قانونية عربية**: لكل قاعدة السند القانوني وملاحظات توضيحية.
-- **احتساب بالأيام**: المواعيد بالأيام فقط، بدون مواعيد بالساعات.
-- **سلسلة احتساب قابلة للمراجعة**: الواقعة المنشئة، القاعدة المطبقة، تعديلات التقويم، ثم التاريخ الناتج.
-- **العطلات**: مراجعة أثر العطلات الرسمية والامتداد على الميعاد.
-- **حالة "تحتاج مراجعة"**: أي نص أو سند غير مكتمل يظل ظاهرًا بعلامة واضحة حتى تتم مراجعته.
-- **مراجع قانونية قابلة للتعديل**.
-- **المحفوظات**: حفظ الحسابات محليًا على الجهاز.
-- **النسخ الاحتياطي** للبيانات.
+## الشاشات
 
-```mermaid
-flowchart LR
-    A["تاريخ الواقعة"] --> B["القاعدة القانونية"]
-    B --> C["عدد الأيام"]
-    C --> D["مراجعة العطلات والامتداد"]
-    D --> E["التاريخ الناتج + السند"]
-    E --> F["مراجعة المحامي"]
-```
+### الشاشة الرئيسية
+![الشاشة الرئيسية](docs/screenshots/home.png)
 
-### لقطات من التطبيق
+### حساب ميعاد جديد
+تختار نوع الإجراء وتاريخ الواقعة وأي بيانات إضافية للقضية، والتطبيق يحسب.
+![حساب الميعاد](docs/screenshots/calculator.png)
 
-<p align="center">
-  <img src="docs/screenshots/home.png" width="23%" alt="الشاشة الرئيسية" />
-  <img src="docs/screenshots/calculator.png" width="23%" alt="حاسبة المواعيد" />
-  <img src="docs/screenshots/result.png" width="23%" alt="اختيار الإجراء وبيانات الحساب" />
-  <img src="docs/screenshots/holidays.png" width="23%" alt="العطلات" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/saved.png" width="23%" alt="المحفوظات" />
-  <img src="docs/screenshots/guide.png" width="23%" alt="دليل القواعد" />
-  <img src="docs/screenshots/about.png" width="23%" alt="عن البرنامج" />
-</p>
+### النتيجة وسلسلة الحساب
+النتيجة مع سببها خطوة بخطوة والسند القانوني.
+![النتيجة](docs/screenshots/result.png)
 
-<p align="center"><sub>لقطات حقيقية من نسخة debug على محاكي أندرويد، بالبيانات الافتراضية فقط. الرئيسية · الحاسبة · اختيار الإجراء · العطلات · المحفوظات · الدليل · عن البرنامج</sub></p>
+### العطلات الرسمية
+قائمة العطلات المعتمدة في الحساب.
+![العطلات](docs/screenshots/holidays.png)
 
-### البناء والتشغيل
+### المحفوظات
+كل حساب حفظته، ترجع له في أي وقت.
+![المحفوظات](docs/screenshots/saved.png)
 
-الكود في مجلد `app/`. افتح المشروع في **Android Studio** حديث، ثبّت Android SDK المطلوب، ثم:
+### الدليل
+شرح مختصر لطريقة الاستخدام.
+![الدليل](docs/screenshots/guide.png)
 
-```bash
-./gradlew :app:assembleDebug
-```
+## التثبيت
 
-على ويندوز: `.\gradlew.bat :app:assembleDebug`
+1. من الموبايل افتح لينك التحميل:
+   https://github.com/matef-hub/Egyptian-Legal-Deadlines-Calculator/releases/download/v1.1.4/meead-1.1.4.apk
+2. لو ظهرت رسالة إن التثبيت من مصدر غير معروف ممنوع، اسمح بيه للتطبيق ده مرة واحدة.
+3. افتح الملف المتنزّل واضغط تثبيت.
 
-- الحد الأدنى للنظام: Android 7.0 (API 24).
-- لا ترفع مفاتيح التوقيع أو الأسرار أو ملفات الإعداد المحلية إلى Git.
-- يحمّل التطبيق [تقويم العطلات الرسمي](docs/egypt-holiday-calendar.md) من هذا المستودع ويحتفظ بنسخة للعمل دون اتصال.
+## تنبيه قانوني مهم
 
-### تنبيه قانوني مهم
+**ميعاد أداة مساعدة للمراجعة، ومش مرجع رسمي للقانون المصري.** صحة أي ميعاد بتتوقف على النص التشريعي الحالي والأحكام الانتقالية والواقعة الإجرائية وأحكام المحاكم والعطلات الرسمية. أي مادة لسه محتاجة مراجعة بتظهر بعلامة واضحة لحد ما يتم التحقق منها من مصدر رسمي. راجع النتيجة دايمًا قبل الاعتماد عليها.
 
-**هذا التطبيق أداة مساعدة للمراجعة، وليس مرجعًا رسميًا للقانون المصري.** صحة أي ميعاد تتوقف على النص التشريعي الحالي والأحكام الانتقالية والواقعة الإجرائية وأحكام المحاكم والعطلات الرسمية. أي مادة ناقصة أو غير مراجعة تبقى ظاهرة بعلامة "تحتاج مراجعة" حتى يتم التحقق منها من مصدر رسمي. راجع النتيجة دائمًا قبل الاعتماد عليها.
+## اللي لسه ناقص
 
-### الخصوصية
+- مراجعة قانونية نهائية لكل القواعد على النص الرسمي.
+- تحديث العطلات الرسمية مع أي إعلان جديد.
+- تبسيط بعض الشاشات لغير المستخدم التقني.
 
-مسودة سياسة الخصوصية: [`PRIVACY_POLICY_DRAFT.md`](PRIVACY_POLICY_DRAFT.md) (مسودة، لم تعتمد بعد).
+## الخصوصية
 
-### المطور
+كل البيانات (الحسابات والمحفوظات) بتتخزن على الموبايل نفسه. التطبيق مش بيرفع أي بيانات لأي سيرفر ومش محتاج حساب.
 
-**محمد عاطف** ([@matef-hub](https://github.com/matef-hub)): محامٍ مصري ومطور برمجيات قانونية.
+## المطور
+
+**محمد عاطف** — محامٍ مصري ومطور برمجيات قانونية. [@matef-hub](https://github.com/matef-hub)
 
 ---
 
-## English
-
-### What it is
-
-**Meead** (ميعاد) is an **Android-first** app that helps Egyptian lawyers calculate and review procedural deadlines. It does not just show a final date. It shows the whole chain: the triggering event, the rule, the number of days, holiday effects and the legal basis, so each step can be checked.
-
-### Features
-
-- Arabic legal-rule library, each rule with its citation and explanatory notes.
-- Day-based calculations only; no hourly or sub-day deadlines.
-- Reviewable chain: starting event, rule, calendar adjustments, resulting date.
-- Holiday and extension review.
-- A distinct **needs verification** state when text or legal authority is incomplete.
-- Editable legal references.
-- Saved calculations stored locally on the device, plus backup.
-
-### Screenshots
-
-See the gallery above: real captures of home, calculator, holidays, saved deadlines, rules guide and about. Files live in [`docs/screenshots/`](docs/screenshots/).
-
-### Build
-
-Open the repo in a recent **Android Studio**, install the Android SDK, then run:
-
-```bash
-./gradlew :app:assembleDebug
-```
-
-Requires Android 7.0 (API 24) or later. Never commit signing keys, secrets or local configuration. The app loads the [official holiday calendar](docs/egypt-holiday-calendar.md) from this repository and keeps a copy for offline use.
-
-### Legal notice
-
-**Meead is an aid to verification, not an authoritative statement of Egyptian law.** The validity of any period depends on current legislative text, transitional provisions, the procedural event, court practice and official public holidays. Missing or unverified articles stay visibly marked until checked against an official source.
-
-### License
-
-[MIT](LICENSE) © 2026 Mohamed Atef
-
-### Author
-
-[Mohamed Atef](https://github.com/matef-hub), Egyptian lawyer and legal-tech developer.
+<sub>Meead helps Egyptian lawyers calculate procedural deadlines, showing every step of the calculation and its legal basis instead of just the final date. Works offline. This is a review aid, not an authoritative statement of Egyptian law.</sub>
