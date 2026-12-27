@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Capture ميعاد screenshots and measurements on an emulator.
 
-Runs the app through one case on several screen widths and font scales and
+Runs one case through the app on several screen widths and font scales and
 records: the landing screen (early and after load), the calculator form after a
 procedure is chosen, the result screen with the reminder chips, and the form
 right after "احتساب جديد". It also prints objective measurements: the chip
@@ -18,15 +18,6 @@ import xml.etree.ElementTree as ET
 
 PKG_DEFAULT = "com.ateflaw.legaldeadlines.legalreview"
 ACTIVITY = "com.ateflaw.legaldeadlines.presentation.MainActivity"
-
-RULE_CANDIDATES = [
-    "استئناف أحكام الجنايات",
-    "استئناف النائب العام",
-    "استئناف",
-    "تجديد الدعوى من الشطب",
-    "التماس",
-    "الطعن",
-]
 
 SCENARIOS = [
     # name, wm size, density dpi, font scale
@@ -49,8 +40,7 @@ def screen_size():
     out = shell("wm size").stdout
     for line in out.splitlines():
         if "Override size" in line or "Physical size" in line:
-            size = line.split(":")[-1].strip()
-            w, h = size.split("x")
+            w, h = line.split(":")[-1].strip().split("x")
             return int(w), int(h)
     return 1080, 2340
 
@@ -108,43 +98,66 @@ def find(nodes, needle):
     return None
 
 
+def snapshot():
+    return parse(dump_xml())
+
+
+def settle_snapshot():
+    time.sleep(0.9)
+    return snapshot()
+
+
 def wait_for(needle, timeout=45):
     deadline = time.time() + timeout
     while time.time() < deadline:
-        nodes = parse(dump_xml())
+        nodes = snapshot()
         n = find(nodes, needle)
         if n:
             return n, nodes
         time.sleep(1.0)
-    return None, parse(dump_xml())
-
-
-def wait_for_scrollable(needle, timeout=90, swipes=8):
-    """Wait for a text, scrolling down when it is below the fold."""
-    deadline = time.time() + timeout
-    used = 0
-    while time.time() < deadline:
-        nodes = parse(dump_xml())
-        n = find(nodes, needle)
-        if n:
-            return n, nodes
-        if used < swipes:
-            swipe_up()
-            used += 1
-            continue
-        time.sleep(1.0)
-    return None, parse(dump_xml())
-
-
-def tap(x, y, settle=0.8):
-    shell("input tap %d %d" % (x, y))
-    time.sleep(settle)
+    return None, snapshot()
 
 
 def swipe_up():
     w, h = screen_size()
-    shell("input swipe %d %d %d %d 250" % (w // 2, int(h * 0.72), w // 2, int(h * 0.30)))
-    time.sleep(0.9)
+    shell("input swipe %d %d %d %d 300" % (w // 2, int(h * 0.75), w // 2, int(h * 0.25)))
+    time.sleep(0.8)
+
+
+def scroll_to(needle, max_swipes=14):
+    """Scroll down until the text is in the tree; returns (node, nodes)."""
+    nodes = snapshot()
+    n = find(nodes, needle)
+    last_top = None
+    for _ in range(max_swipes):
+        if n:
+            return n, settle_snapshot()
+        first = nodes[0]["y1"] if nodes else 0
+        if last_top is not None and first == last_top:
+            break  # already at the bottom
+        last_top = first
+        swipe_up()
+        nodes = snapshot()
+        n = find(nodes, needle)
+    return n, nodes
+
+
+def tap(x, y, settle=1.0):
+    shell("input tap %d %d" % (x, y))
+    time.sleep(settle)
+
+
+def tap_text(needle, max_swipes=14):
+    """Find a text (scrolling if needed), re-read its position, then tap it."""
+    n, _ = scroll_to(needle, max_swipes)
+    if n is None:
+        return None
+    nodes = settle_snapshot()
+    fresh = find(nodes, needle)
+    if fresh:
+        n = fresh
+    tap(n["cx"], n["cy"], settle=1.2)
+    return n
 
 
 def shot(name, out_dir):
@@ -178,18 +191,14 @@ def measure_chips(nodes, w, dpi):
     last = find(nodes, "بدون")
     if not first or not last:
         return "chips: not found in the accessibility tree"
-    boxes = []
-    for chip in (first, last):
-        box = containing_clickable(nodes, chip) or chip
-        boxes.append(box)
-    right_margin_px = w - boxes[0]["x2"]
-    left_margin_px = boxes[1]["x1"]
+    boxes = [containing_clickable(nodes, c) or c for c in (first, last)]
     to_dp = lambda px: px * 160.0 / dpi
+    right_margin = to_dp(w - boxes[0]["x2"])
+    left_margin = to_dp(boxes[1]["x1"])
     return ("chips: first pill right edge x=%d, last pill left edge x=%d, screen width=%d, "
-            "right margin=%.1fdp, left margin=%.1fdp (difference %.1fdp)"
-            % (boxes[0]["x2"], boxes[1]["x1"], w,
-               to_dp(right_margin_px), to_dp(left_margin_px),
-               abs(to_dp(right_margin_px) - to_dp(left_margin_px))))
+            "right margin=%.1fdp, left margin=%.1fdp, difference=%.1fdp"
+            % (boxes[0]["x2"], boxes[1]["x1"], w, right_margin, left_margin,
+               abs(right_margin - left_margin)))
 
 
 def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
@@ -207,112 +216,98 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     time.sleep(0.8)
     shot("%s_1_landing_early" % name, out_dir)
 
-    action, nodes = wait_for_scrollable("استعراض الحاسبة القانونية", 90)
+    action, nodes = wait_for("استعراض الحاسبة القانونية", 45)
+    if action is None:
+        action, nodes = scroll_to("استعراض الحاسبة القانونية", 10)
     if action is None:
         report.append("%s: landing never became ready" % name)
         shot("%s_1_landing_not_ready" % name, out_dir)
         return
-    time.sleep(1.2)
+    time.sleep(1.0)
     shot("%s_2_landing_ready" % name, out_dir)
 
-    nodes = parse(dump_xml())
+    nodes = snapshot()
     footer = find(nodes, "Coded by Mohamed Atef")
     if footer is None:
         report.append("%s: footer 'Coded by Mohamed Atef' is NOT in the tree (clipped)" % name)
     else:
-        report.append("%s: footer at y=%d..%d, screen height=%d, on screen=%s"
+        report.append("%s: footer at y=%d..%d, screen height=%d, fully on screen=%s"
                       % (name, footer["y1"], footer["y2"], h, footer["y2"] <= h))
-    socials = find(nodes, "GitHub")
-    if socials:
-        report.append("%s: social row bottom y=%d (screen %d)" % (name, socials["y2"], h))
 
-    tap(action["cx"], action["cy"], settle=1.2)
+    tap_text("استعراض الحاسبة القانونية", 10)
 
-    trigger, nodes = wait_for("اختر الإجراء القانوني", 30)
-    if trigger is None:
-        trigger, nodes = wait_for("بيانات احتساب الميعاد", 30)
-        nodes = parse(dump_xml())
-        # A procedure is already selected: clear it through the small "مسح الإجراء" button is
-        # not exposed by text, so fall back to the dropdown field itself.
-        for n in nodes:
-            if n["text"] and "الإجراء القانوني" not in n["text"] and n["y1"] > 0:
-                pass
-    if trigger is not None and "اختر" in trigger["text"]:
-        tap(trigger["cx"], trigger["cy"], settle=1.2)
+    trigger, nodes = wait_for("اختر الإجراء القانوني", 25)
+    if trigger is not None:
+        tap(trigger["cx"], trigger["cy"], settle=1.5)
 
     wait_for("اختيار الإجراء القانوني", 25)
     time.sleep(0.8)
-    nodes = parse(dump_xml())
+    nodes = snapshot()
     search_box = find(nodes, "ابحث باسم الإجراء")
     below = search_box["y2"] if search_box else 0
     rows = [n for n in nodes
             if n["text"] and len(n["text"]) > 6 and n["y1"] > below + 4
             and "اختيار الإجراء" not in n["text"] and "ابحث" not in n["text"]]
     rows.sort(key=lambda n: n["y1"])
-    picked = rows[0] if rows else None
-    if picked is None:
+    if not rows:
         report.append("%s: no procedure row found in the picker" % name)
         shot("%s_3_picker_failed" % name, out_dir)
         return
-    report.append("%s: picked procedure '%s'" % (name, picked["text"][:40]))
-    tap(picked["cx"], picked["cy"], settle=1.5)
+    picked = rows[0]
+    report.append("%s: picked procedure '%s'" % (name, picked["text"][:45]))
+    tap(picked["cx"], picked["cy"], settle=1.8)
 
-    wait_for("بيانات احتساب الميعاد", 25)
-    time.sleep(0.6)
+    # Close the keyboard the search field opened, then re-read the form.
+    header, _ = wait_for("بيانات احتساب الميعاد", 25)
+    if header is not None:
+        tap(header["cx"], header["cy"], settle=1.2)
+    nodes = settle_snapshot()
     shot("%s_3_form_selected" % name, out_dir)
 
-    calc, nodes = wait_for_scrollable("احسب", 45, swipes=6)
-    if calc is None:
+    if tap_text("احسب", 14) is None:
         report.append("%s: calculate button not found" % name)
         return
-    tap(calc["cx"], calc["cy"], settle=1.5)
 
-    new_calc, nodes = wait_for_scrollable("احتساب جديد", 60, swipes=4)
-    if new_calc is None:
-        report.append("%s: result screen never appeared" % name)
-        shot("%s_4_result_missing" % name, out_dir)
+    time.sleep(2.0)
+    nodes = snapshot()
+    if find(nodes, "احتساب جديد") is None:
+        chips, nodes = scroll_to("التذكير قبل الميعاد", 14)
+        if chips is None:
+            report.append("%s: result screen never appeared; on screen: %s"
+                          % (name, " | ".join(n["text"][:30] for n in nodes[:6])))
+            shot("%s_4_result_missing" % name, out_dir)
+            return
+    chips, nodes = scroll_to("التذكير قبل الميعاد", 14)
+    if chips is None:
+        report.append("%s: reminder section not reachable on the result screen" % name)
+        shot("%s_4_result_no_chips" % name, out_dir)
         return
-
-    for _ in range(10):
-        nodes = parse(dump_xml())
-        if find(nodes, "التذكير قبل الميعاد"):
-            break
+    if find(nodes, "١ يوم") is None or find(nodes, "بدون") is None:
         swipe_up()
-    time.sleep(0.6)
-    nodes = parse(dump_xml())
+        nodes = settle_snapshot()
     report.append("%s: %s" % (name, measure_chips(nodes, w, dpi_now)))
     shot("%s_4_result_chips" % name, out_dir)
 
-    # Bring «احتساب جديد» on screen and tap it.
-    back = find(nodes, "احتساب جديد")
-    for _ in range(6):
-        nodes = parse(dump_xml())
-        back = find(nodes, "احتساب جديد")
-        if back and 0 < back["cy"] < h:
-            break
-        swipe_up()
-    if back is None:
+    if tap_text("احتساب جديد", 12) is None:
         report.append("%s: «احتساب جديد» not found" % name)
         return
-    tap(back["cx"], back["cy"], settle=1.8)
 
     wait_for("بيانات احتساب الميعاد", 40)
-    time.sleep(0.8)
-    nodes = parse(dump_xml())
+    nodes = settle_snapshot()
     shot("%s_5_form_after_reset" % name, out_dir)
     leftover = [n["text"] for n in nodes if n["text"] and picked["text"][:18] in n["text"]]
     report.append("%s: after «احتساب جديد» the form %s the previous procedure"
                   % (name, "STILL SHOWS" if leftover else "does not show"))
-    today = find(nodes, "٢٧ ديسمبر ٢٠٢٦") or find(nodes, "ديسمبر")
-    if today:
-        report.append("%s: date field shows '%s'" % (name, today["text"][:40]))
+    date = find(nodes, "ديسمبر")
+    if date:
+        report.append("%s: date field shows '%s'" % (name, date["text"][:45]))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", default=PKG_DEFAULT)
     ap.add_argument("--out", default="shots")
-    ap.add_argument("--only", default=None, help="run one scenario by name")
+    ap.add_argument("--only", default=None)
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -327,7 +322,7 @@ def main():
             continue
         try:
             run_scenario(name, size, dpi, font, args.out, args.package, report)
-        except Exception as exc:  # keep going: one broken scenario should not lose the rest
+        except Exception as exc:
             report.append("%s: FAILED with %s" % (name, exc))
             print("scenario %s failed: %s" % (name, exc), flush=True)
 
