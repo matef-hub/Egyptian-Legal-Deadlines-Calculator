@@ -26,11 +26,37 @@ data class MainUiState(
     val inputRevision: Long = 0,
     val isCalculating: Boolean = false,
     val result: DeadlineResult? = null,
-    val proactiveReminderDays: Int? = 3,
+    val proactiveReminderDays: Int? = DEFAULT_PROACTIVE_REMINDER_DAYS,
+    // Bumped by "احتساب جديد" so the form drops its own UI state (search text,
+    // open dropdown, expanded sections, inline errors) with the case data.
+    val calculationSession: Int = 0,
     val errorMessage: String? = null,
     val successMessage: String? = null,
     val isSavedSuccessfully: Boolean = false
 ) {
+    /**
+     * A brand-new calculation: no procedure, today's date, the default reminder
+     * and no distance or case data left over from the previous one.
+     */
+    fun startNewCalculation(today: LocalDate = LocalDate.now()): MainUiState = copy(
+        selectedRule = null,
+        announcementDate = today,
+        distanceType = DistanceType.NONE,
+        additionalDistanceDaysInput = "0",
+        localDistanceKmInput = "",
+        judicialOrderInput = "",
+        caseNumber = "",
+        clientName = "",
+        proactiveReminderDays = DEFAULT_PROACTIVE_REMINDER_DAYS,
+        inputRevision = inputRevision + 1,
+        calculationSession = calculationSession + 1,
+        isCalculating = false,
+        result = null,
+        isSavedSuccessfully = false,
+        errorMessage = null,
+        successMessage = null
+    )
+
     fun invalidateCalculation(): MainUiState = copy(
         inputRevision = inputRevision + 1,
         isCalculating = false,
@@ -39,4 +65,8 @@ data class MainUiState(
         errorMessage = null,
         successMessage = null
     )
+
+    companion object {
+        const val DEFAULT_PROACTIVE_REMINDER_DAYS: Int = 3
+    }
 }

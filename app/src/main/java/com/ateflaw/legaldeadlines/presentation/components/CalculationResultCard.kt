@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -343,58 +344,65 @@ fun CalculationResultCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(1 to "١ يوم", 3 to "٣ أيام", 5 to "٥ أيام", 7 to "أسبوع", 0 to "بدون")
-                        .forEach { (days, label) ->
-                            val selected = proactiveReminderDays == days
-                            val pillBgColor by animateColorAsState(
-                                targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                label = "ReminderPillBackground"
-                            )
-                            val pillTextColor = if (selected)
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                            Box(
-                                modifier = Modifier
-                                    .widthIn(min = 52.dp)
-                                    .heightIn(min = 48.dp)
-                                    .clickable {
-                                        if (days > 0 && Build.VERSION.SDK_INT >= 33 &&
-                                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                                            PackageManager.PERMISSION_GRANTED) {
-                                            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                        }
-                                        proactiveReminderDays = days
-                                        onReminderDaysChanged(if (days == 0) null else days)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Surface(
-                                    modifier = Modifier.height(36.dp),
-                                    shape = RoundedCornerShape(9.dp),
-                                    color = pillBgColor
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    // One centred group: equal space on both sides in either layout
+                    // direction, and it scrolls only when the labels (or the system
+                    // font scale) need more room than the card.
+                    val chipsMinWidth = maxWidth
+                    Row(
+                        modifier = Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .widthIn(min = chipsMinWidth),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(1 to "١ يوم", 3 to "٣ أيام", 5 to "٥ أيام", 7 to "أسبوع", 0 to "بدون")
+                            .forEach { (days, label) ->
+                                val selected = proactiveReminderDays == days
+                                val pillBgColor by animateColorAsState(
+                                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    label = "ReminderPillBackground"
+                                )
+                                val pillTextColor = if (selected)
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                Box(
+                                    modifier = Modifier
+                                        .widthIn(min = 52.dp)
+                                        .heightIn(min = 48.dp)
+                                        .clickable {
+                                            if (days > 0 && Build.VERSION.SDK_INT >= 33 &&
+                                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                                                PackageManager.PERMISSION_GRANTED) {
+                                                requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            }
+                                            proactiveReminderDays = days
+                                            onReminderDaysChanged(if (days == 0) null else days)
+                                        },
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier.padding(horizontal = 8.dp),
-                                        contentAlignment = Alignment.Center
+                                    Surface(
+                                        modifier = Modifier.height(36.dp),
+                                        shape = RoundedCornerShape(9.dp),
+                                        color = pillBgColor
                                     ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = pillTextColor,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            maxLines = 1
-                                        )
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 8.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = pillTextColor,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
                             }
-                        }
+                    }
                 }
             }
 

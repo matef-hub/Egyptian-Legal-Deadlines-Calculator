@@ -222,6 +222,22 @@ fun CalculatorScreenContent(
         }
     }
 
+    // "احتساب جديد" also drops the form's own UI state: a leftover search query,
+    // an open procedure dropdown, expanded sections or inline errors must not
+    // carry over into the fresh calculation.
+    LaunchedEffect(uiState.calculationSession) {
+        if (uiState.calculationSession > 0) {
+            searchQuery = ""
+            isDropdownExpanded = false
+            isAdditionalDistanceExpanded = false
+            isCaseDetailsExpanded = false
+            isRuleError = false
+            ruleErrorText = null
+            isDistanceError = false
+            distanceErrorText = null
+        }
+    }
+
     val filteredRules by remember(uiState.rules, searchQuery) {
         derivedStateOf {
             filterLegalRules(uiState.rules, searchQuery, uiState.selectedRule)

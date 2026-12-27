@@ -267,8 +267,12 @@ class CalculatorViewModel(
         }
     }
 
+    /**
+     * "احتساب جديد" opens a clean case: the previous procedure, date, distance
+     * and case data are dropped instead of being kept for the next calculation.
+     */
     fun resetCalculation() {
-        _uiState.update { it.invalidateCalculation() }
+        _uiState.update { it.startNewCalculation() }
     }
 
     fun onProactiveReminderDaysChanged(days: Int?) {
