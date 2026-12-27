@@ -71,7 +71,12 @@ class UiCaptureTest {
     private fun realCatalog(): List<LegalRule> {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val seed = LegalRuleSeedData.getSeedRules()
-        val catalog = seed + ReleaseRuleCatalog.editions(seed)
+        // One row per rule id, exactly as the database stores the catalog:
+        // a dated edition replaces the seed entry that shares its id.
+        val catalog = (seed + ReleaseRuleCatalog.editions(seed))
+            .associateBy { it.id }
+            .values
+            .toList()
         val reviewed = ReviewedWorkbook.load(context).associateBy { it.id }
         return catalog.map { rule ->
             val record = reviewed[rule.id] ?: return@map rule
