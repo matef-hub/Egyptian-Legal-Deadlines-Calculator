@@ -20,6 +20,9 @@ import com.ateflaw.legaldeadlines.domain.model.LegalRule
 import com.ateflaw.legaldeadlines.domain.model.StartRule
 import com.ateflaw.legaldeadlines.presentation.components.CalculationResultCard
 import com.ateflaw.legaldeadlines.domain.model.Holiday
+import com.ateflaw.legaldeadlines.data.review.ReviewedWorkbook
+import com.ateflaw.legaldeadlines.data.seed.LegalRuleSeedData
+import com.ateflaw.legaldeadlines.data.seed.ReleaseRuleCatalog
 import com.ateflaw.legaldeadlines.domain.model.SavedDeadline
 import com.ateflaw.legaldeadlines.presentation.screens.HolidaysScreenContent
 import com.ateflaw.legaldeadlines.presentation.screens.SavedDeadlinesScreenContent
@@ -59,6 +62,31 @@ class UiCaptureTest {
         }
     }
 
+    /**
+     * The rule catalog exactly as the app builds it on a fresh install: the
+     * bundled seed, the dated editions on top of it, and the review decisions
+     * from the bundled review workbook. The landing screen therefore reports
+     * the app's own counts instead of a hand-written sample.
+     */
+    private fun realCatalog(): List<LegalRule> {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val seed = LegalRuleSeedData.getSeedRules()
+        val catalog = seed + ReleaseRuleCatalog.editions(seed)
+        val reviewed = ReviewedWorkbook.load(context).associateBy { it.id }
+        return catalog.map { rule ->
+            val record = reviewed[rule.id] ?: return@map rule
+            if (rule.id in 147L..167L) {
+                // The superseded labour code stays unverified until it is re-reviewed.
+                rule.copy(reviewStatus = "NEEDS_REVIEW", officialSourceUrl = "")
+            } else {
+                rule.copy(
+                    reviewStatus = record.decision,
+                    officialSourceUrl = record.sourceUrl.ifBlank { rule.officialSourceUrl }
+                )
+            }
+        }
+    }
+
     private fun sampleRule() = LegalRule(
         id = 10,
         actionName = "تجديد الدعوى من الشطب",
@@ -94,8 +122,8 @@ class UiCaptureTest {
         rule.setContent {
             EgyptianLegalDeadlinesTheme {
                 LandingScreenContent(
-                    rules = listOf(sampleRule()),
-                    totalHolidaysCount = 21,
+                    rules = realCatalog(),
+                    totalHolidaysCount = sampleHolidays().size,
                     onNavigateToCalculator = {}
                 )
             }
