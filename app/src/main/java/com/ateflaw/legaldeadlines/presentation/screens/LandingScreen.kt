@@ -127,13 +127,13 @@ fun LandingScreenContent(
         // and scrolls from the top when it does not; because the action block and
         // the stage text reserve their space, loading never re-centres the page.
         val viewportHeight = maxHeight
-        val illustrationHeight = (maxHeight * 0.22f).coerceIn(96.dp, 200.dp)
+        val illustrationHeight = (maxHeight * 0.18f).coerceIn(96.dp, 170.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = viewportHeight)
-                .padding(vertical = 16.dp),
+                .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -185,9 +185,9 @@ fun LandingScreenContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             DiamondDivider(modifier = Modifier.padding(vertical = 4.dp))
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Middle Section: Loading Status & Progress Bar
             Card(
@@ -266,12 +266,12 @@ fun LandingScreenContent(
                         textAlign = TextAlign.Center,
                         // Reserved so the swap from the loading sentence to the
                         // loaded one cannot resize the card and shift the page.
-                        minLines = 3
+                        minLines = if (maxWidth >= 360.dp) 2 else 3
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Bottom Section: Navigation Action & Guarantee Note
             Column(
@@ -358,7 +358,7 @@ fun LandingScreenContent(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = "Coded by Mohamed Atef",

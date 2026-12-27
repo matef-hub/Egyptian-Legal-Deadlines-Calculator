@@ -119,6 +119,23 @@ def wait_for(needle, timeout=45):
     return None, parse(dump_xml())
 
 
+def wait_for_scrollable(needle, timeout=90, swipes=8):
+    """Wait for a text, scrolling down when it is below the fold."""
+    deadline = time.time() + timeout
+    used = 0
+    while time.time() < deadline:
+        nodes = parse(dump_xml())
+        n = find(nodes, needle)
+        if n:
+            return n, nodes
+        if used < swipes:
+            swipe_up()
+            used += 1
+            continue
+        time.sleep(1.0)
+    return None, parse(dump_xml())
+
+
 def tap(x, y, settle=0.8):
     shell("input tap %d %d" % (x, y))
     time.sleep(settle)
@@ -190,7 +207,7 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     time.sleep(0.8)
     shot("%s_1_landing_early" % name, out_dir)
 
-    action, nodes = wait_for("استعراض الحاسبة القانونية", 60)
+    action, nodes = wait_for_scrollable("استعراض الحاسبة القانونية", 90)
     if action is None:
         report.append("%s: landing never became ready" % name)
         shot("%s_1_landing_not_ready" % name, out_dir)
@@ -226,11 +243,13 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     wait_for("اختيار الإجراء القانوني", 25)
     time.sleep(0.8)
     nodes = parse(dump_xml())
-    picked = None
-    for candidate in RULE_CANDIDATES:
-        picked = find(nodes, candidate)
-        if picked:
-            break
+    search_box = find(nodes, "ابحث باسم الإجراء")
+    below = search_box["y2"] if search_box else 0
+    rows = [n for n in nodes
+            if n["text"] and len(n["text"]) > 6 and n["y1"] > below + 4
+            and "اختيار الإجراء" not in n["text"] and "ابحث" not in n["text"]]
+    rows.sort(key=lambda n: n["y1"])
+    picked = rows[0] if rows else None
     if picked is None:
         report.append("%s: no procedure row found in the picker" % name)
         shot("%s_3_picker_failed" % name, out_dir)
@@ -242,14 +261,13 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     time.sleep(0.6)
     shot("%s_3_form_selected" % name, out_dir)
 
-    nodes = parse(dump_xml())
-    calc = find(nodes, "احسب")
+    calc, nodes = wait_for_scrollable("احسب", 45, swipes=6)
     if calc is None:
         report.append("%s: calculate button not found" % name)
         return
     tap(calc["cx"], calc["cy"], settle=1.5)
 
-    new_calc, nodes = wait_for("احتساب جديد", 60)
+    new_calc, nodes = wait_for_scrollable("احتساب جديد", 60, swipes=4)
     if new_calc is None:
         report.append("%s: result screen never appeared" % name)
         shot("%s_4_result_missing" % name, out_dir)
