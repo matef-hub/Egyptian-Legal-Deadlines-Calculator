@@ -155,7 +155,9 @@ def scroll_to(needle, max_swipes=18):
 
 
 def tap(x, y, settle=1.0):
-    shell("input tap %d %d" % (x, y))
+    # A zero-length swipe carries a real DOWN/UP pair across a frame, which
+    # Compose clickable nodes register more reliably than a 0 ms input tap.
+    shell("input swipe %d %d %d %d 90" % (x, y, x, y))
     time.sleep(settle)
 
 
@@ -243,6 +245,8 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     w, h = screen_size()
     dpi_now = density()
     print("== %s: %dx%d px, %d dpi, font_scale %s" % (name, w, h, dpi_now, font_scale), flush=True)
+    report.append("%s: display %dx%d px at %d dpi (%.0fx%.0f dp), font_scale %s"
+                  % (name, w, h, dpi_now, w * 160.0 / dpi_now, h * 160.0 / dpi_now, font_scale))
 
     launch(pkg)
     time.sleep(0.8)
@@ -304,7 +308,9 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
         for _ in range(3):
             if tap_text("احسب", 18) is None:
                 break
-            time.sleep(2.5)
+            time.sleep(0.4)
+            shot("%s_4_after_press" % name, out_dir)
+            time.sleep(2.1)
             nodes = snapshot()
             if find(nodes, "احتساب جديد") or find(nodes, "التذكير قبل الميعاد"):
                 pressed = True
