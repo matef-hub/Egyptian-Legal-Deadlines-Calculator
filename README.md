@@ -52,7 +52,7 @@
 ## التثبيت
 
 1. من الموبايل افتح لينك التحميل:
-   https://github.com/matef-hub/Egyptian-Legal-Deadlines-Calculator/releases/download/v1.1.5/meead-1.1.5.apk
+   https://github.com/matef-hub/Egyptian-Legal-Deadlines-Calculator/releases/download/v1.1.6/meead-1.1.6.apk
 2. لو ظهرت رسالة إن التثبيت من مصدر غير معروف ممنوع، اسمح بيه للتطبيق ده مرة واحدة.
 3. افتح الملف المتنزّل واضغط تثبيت.
 
