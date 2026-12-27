@@ -82,6 +82,8 @@ def parse(xml):
             x2, y2 = [int(v) for v in right.strip("]").split(",")]
         except ValueError:
             continue
+        if x2 <= x1 or y2 <= y1:
+            continue
         out.append({
             "text": text,
             "clickable": (n.get("clickable") == "true"),
@@ -148,16 +150,36 @@ def tap(x, y, settle=1.0):
 
 
 def tap_text(needle, max_swipes=14):
-    """Find a text (scrolling if needed), re-read its position, then tap it."""
+    """Find a text (scrolling if needed), wait for its position to settle, tap it.
+
+    The tap goes to the middle of the smallest clickable node that contains the
+    text, which is the real touch target (a Button or a chip), not the label.
+    """
     n, _ = scroll_to(needle, max_swipes)
     if n is None:
         return None
-    nodes = settle_snapshot()
-    fresh = find(nodes, needle)
-    if fresh:
-        n = fresh
-    tap(n["cx"], n["cy"], settle=1.2)
-    return n
+    previous = None
+    for _ in range(5):
+        time.sleep(0.7)
+        nodes = snapshot()
+        fresh = find(nodes, needle)
+        if fresh is None:
+            continue
+        key = (fresh["x1"], fresh["y1"], fresh["x2"], fresh["y2"])
+        if key == previous:
+            target = containing_clickable(nodes, fresh) or fresh
+            tap(target["cx"], target["cy"], settle=1.4)
+            return target
+        previous = key
+    return None
+
+
+def save_dump(name, out_dir):
+    path = os.path.join(out_dir, "dumps", name + ".xml")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(dump_xml())
+    print("dump %s" % path, flush=True)
 
 
 def shot(name, out_dir):
@@ -216,11 +238,12 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     time.sleep(0.8)
     shot("%s_1_landing_early" % name, out_dir)
 
-    action, nodes = wait_for("استعراض الحاسبة القانونية", 45)
+    action, nodes = wait_for("استعراض الحاسبة", 45)
     if action is None:
-        action, nodes = scroll_to("استعراض الحاسبة القانونية", 10)
+        action, nodes = scroll_to("استعراض الحاسبة", 10)
     if action is None:
         report.append("%s: landing never became ready" % name)
+        save_dump("%s_landing_not_ready" % name, out_dir)
         shot("%s_1_landing_not_ready" % name, out_dir)
         return
     time.sleep(1.0)
@@ -234,7 +257,7 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
         report.append("%s: footer at y=%d..%d, screen height=%d, fully on screen=%s"
                       % (name, footer["y1"], footer["y2"], h, footer["y2"] <= h))
 
-    tap_text("استعراض الحاسبة القانونية", 10)
+    tap_text("استعراض الحاسبة", 10)
 
     trigger, nodes = wait_for("اختر الإجراء القانوني", 25)
     if trigger is not None:
@@ -251,6 +274,7 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     rows.sort(key=lambda n: n["y1"])
     if not rows:
         report.append("%s: no procedure row found in the picker" % name)
+        save_dump("%s_picker" % name, out_dir)
         shot("%s_3_picker_failed" % name, out_dir)
         return
     picked = rows[0]
@@ -266,6 +290,7 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
 
     if tap_text("احسب", 14) is None:
         report.append("%s: calculate button not found" % name)
+        save_dump("%s_calculate" % name, out_dir)
         return
 
     time.sleep(2.0)
@@ -274,7 +299,8 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
         chips, nodes = scroll_to("التذكير قبل الميعاد", 14)
         if chips is None:
             report.append("%s: result screen never appeared; on screen: %s"
-                          % (name, " | ".join(n["text"][:30] for n in nodes[:6])))
+                          % (name, " | ".join(n["text"][:30] for n in nodes[:6] if n["text"])))
+            save_dump("%s_result" % name, out_dir)
             shot("%s_4_result_missing" % name, out_dir)
             return
     chips, nodes = scroll_to("التذكير قبل الميعاد", 14)
