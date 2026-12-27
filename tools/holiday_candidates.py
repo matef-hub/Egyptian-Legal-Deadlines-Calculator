@@ -17,8 +17,7 @@ def google_days(years):
     try:
         raw = urllib.request.urlopen(GOOGLE_ICS, timeout=30).read().decode("utf-8")
     except Exception as exc:
-        print(f"(تعذر الوصول لتقويم جوجل: {exc})")
-        return {}
+        raise RuntimeError("Google Calendar unavailable") from exc
     raw = re.sub(r"\r?\n ", "", raw)
     out = {}
     for ev in raw.split("BEGIN:VEVENT")[1:]:
@@ -29,6 +28,8 @@ def google_days(years):
             day = date(int(d.group(1)[:4]), int(d.group(1)[4:6]), int(d.group(1)[6:]))
             if day.year in years:
                 out[day] = name.group(1).strip()
+    if not out:
+        raise ValueError("No public holidays found in Google Calendar")
     return out
 
 def main():
@@ -48,6 +49,6 @@ def main():
         rows.append(f"| {day} | {'نعم' if day in py else 'لا'} | {'نعم' if day in gg else 'لا'} | {py.get(day) or gg.get(day)} |")
     print("| التاريخ | python-holidays | تقويم جوجل | الاسم |\n|---|---|---|---|")
     print("\n".join(rows) or "| لا جديد | | | |")
-    print("\nمراجعة: التواريخ تقديرية. الفرق بين المصدرين يعني أن القرار الرسمي لم يصدر بعد.")
+    print("\nمراجعة: التواريخ تقديرية. اتفاق المصدرين أو اختلافهما لا يثبت صدور قرار رسمي.")
 
 main()

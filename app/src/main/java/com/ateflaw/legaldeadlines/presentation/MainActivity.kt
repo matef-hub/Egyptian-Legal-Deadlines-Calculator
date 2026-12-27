@@ -1,5 +1,7 @@
 package com.ateflaw.legaldeadlines.presentation
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.app.Activity
 import com.ateflaw.legaldeadlines.data.worker.DeadlineReminderWorker
 import android.os.Build
@@ -46,6 +48,17 @@ import com.ateflaw.legaldeadlines.presentation.viewmodel.HolidaysViewModel
 import com.ateflaw.legaldeadlines.presentation.viewmodel.RuleCatalogViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private var calendarRefresh: kotlinx.coroutines.Job? = null
+
+    override fun onStart() {
+        super.onStart()
+        if (calendarRefresh?.isActive == true) return
+        calendarRefresh = lifecycleScope.launch {
+            // The service validates revisions and keeps the last usable offline snapshot.
+            (application as LegalDeadlinesApplication).container.syncHolidaysUseCase()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
