@@ -2,47 +2,66 @@ name: Holiday candidates watch
 
 on:
   schedule:
-    # Weekly, Monday 06:17 UTC (08:17 Cairo). Schedules run only from the default branch.
     - cron: '17 6 * * 1'
+    - cron: '37 3,9,15,21 * * *'
   workflow_dispatch:
 
 permissions:
-  issues: write
+  contents: read
+
+concurrency:
+  group: holiday-watch-${{ github.event.schedule || 'manual' }}
+  cancel-in-progress: false
 
 jobs:
   candidates:
+    if: github.ref == 'refs/heads/main' && github.event.schedule != '37 3,9,15,21 * * *'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Install python-holidays
-        run: pip install holidays
-
-      - name: Suggest holiday candidates
-        run: python tools/holiday_candidates.py --years 2027 2028 > "$RUNNER_TEMP/candidates.md"
-
-      - name: Open or update the candidates issue
-        uses: actions/github-script@v7
+      - run: pip install holidays
+      - name: Compare candidates
+        run: |
+          year=$(TZ=Africa/Cairo date +%Y)
+          python tools/holiday_candidates.py --years "$year" "$((year+1))" "$((year+2))" > "$RUNNER_TEMP/candidates.md"
+      - uses: actions/github-script@v7
         with:
           script: |
-            const fs = require('fs');
-            const table = fs.readFileSync(`${process.env.RUNNER_TEMP}/candidates.md`, 'utf8');
-            const title = 'مرشحو الإجازات الرسمية';
-            const body = 'فحص آلي أسبوعي (python-holidays وتقويم جوجل العام لمصر). ' +
-              'كل تاريخ هنا تقديري ولا يُضاف إلى calendar/egypt-holidays.json إلا بعد قرار رسمي موثق.\n\n' + table;
-            const { owner, repo } = context.repo;
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner, repo, state: 'open', per_page: 100,
-            });
-            const existing = issues.find((issue) => issue.title === title);
-            if (existing) {
-              await github.rest.issues.createComment({
-                owner, repo, issue_number: existing.number, body,
-              });
-            } else {
-              await github.rest.issues.create({ owner, repo, title, body });
+            const table = require('fs').readFileSync(process.env.RUNNER_TEMP + '/candidates.md', 'utf8');
+            const params = { ...context.repo, issue_number: 17 };
+            const {data: issue} = await github.rest.issues.get(params);
+            const body = 'فحص آلي أسبوعي (python-holidays وتقويم جوجل العام لمصر). كل تاريخ هنا تقديري ولا يُضاف إلى calendar/egypt-holidays.json إلا بعد قرار رسمي موثق.\n\n' + table;
+            const normalize = s => (s || '').replace(/\r/g, '').trim();
+            if (issue.state === 'open' && normalize(issue.body) !== normalize(body)) {
+              await github.rest.issues.update({...params, body});
             }
+
+  decisions:
+    if: github.ref == 'refs/heads/main' && github.event.schedule != '17 6 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: holiday-decision-pr
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tools -p test_official_watch.py
+      - name: Check government announcements and propose changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/official_watch.py --propose
