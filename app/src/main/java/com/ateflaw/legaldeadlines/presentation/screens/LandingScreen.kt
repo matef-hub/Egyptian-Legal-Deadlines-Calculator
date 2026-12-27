@@ -128,6 +128,7 @@ fun LandingScreenContent(
         // the stage text reserve their space, loading never re-centres the page.
         val viewportHeight = maxHeight
         val illustrationHeight = (maxHeight * 0.18f).coerceIn(96.dp, 170.dp)
+        val stageTextMinLines = if (maxWidth >= 360.dp) 2 else 3
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -266,7 +267,7 @@ fun LandingScreenContent(
                         textAlign = TextAlign.Center,
                         // Reserved so the swap from the loading sentence to the
                         // loaded one cannot resize the card and shift the page.
-                        minLines = if (maxWidth >= 360.dp) 2 else 3
+                        minLines = stageTextMinLines
                     )
                 }
             }
