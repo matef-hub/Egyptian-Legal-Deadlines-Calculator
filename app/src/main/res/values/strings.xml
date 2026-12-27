@@ -21,6 +21,16 @@
     <string name="about_developer_title">تطوير البرنامج</string>
     <string name="about_developer">Mohamed Atef — محامٍ مصري ومطوّر للتقنيات القانونية.</string>
     <string name="about_version">الإصدار %1$s</string>
+    <string name="update_available_title">يتوفر إصدار أحدث</string>
+    <string name="update_available_message">الإصدار %1$s من ميعاد صدر بالفعل. تفتح صفحة الإصدار لتنزيل الملف وتثبيته بنفسك.</string>
+    <string name="update_available_note">ميعاد لا ينزّل ولا يثبّت أي ملف من تلقاء نفسه.</string>
+    <string name="update_open_release">عرض الإصدار</string>
+    <string name="update_later">لاحقًا</string>
+    <string name="update_check_action">تحقق من التحديث</string>
+    <string name="update_checking">جارٍ التحقق من التحديث…</string>
+    <string name="update_up_to_date">أنت على أحدث إصدار.</string>
+    <string name="update_check_failed">تعذر التحقق من التحديث الآن. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="update_newer_found">الإصدار %1$s متاح الآن.</string>
     <string name="about_legal_note">النتائج للمساعدة في المراجعة؛ راجع النص التشريعي الساري والوقائع والعطلات قبل الاعتماد على أي ميعاد.</string>
 
     <string name="today_label">اليوم</string>

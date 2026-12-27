@@ -1,14 +1,12 @@
 package com.ateflaw.legaldeadlines.presentation.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -44,6 +43,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -64,17 +64,22 @@ import com.ateflaw.legaldeadlines.R
 import com.ateflaw.legaldeadlines.domain.model.DurationUnit
 import com.ateflaw.legaldeadlines.domain.model.LegalRule
 import com.ateflaw.legaldeadlines.domain.model.StartRule
+import com.ateflaw.legaldeadlines.presentation.components.UpdateAvailableDialog
 import com.ateflaw.legaldeadlines.presentation.components.custom.DiamondDivider
 import com.ateflaw.legaldeadlines.presentation.ui.theme.AntiqueBrass
 import com.ateflaw.legaldeadlines.presentation.ui.theme.ArefRuqaaFontFamily
 import com.ateflaw.legaldeadlines.presentation.ui.theme.EgyptianLegalDeadlinesTheme
 import com.ateflaw.legaldeadlines.presentation.viewmodel.CalculatorViewModel
+import com.ateflaw.legaldeadlines.presentation.viewmodel.UpdateUiState
 
 @Composable
 fun LandingScreen(
     viewModel: CalculatorViewModel,
     onNavigateToCalculator: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    updateState: UpdateUiState = UpdateUiState(),
+    onOpenRelease: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -84,6 +89,15 @@ fun LandingScreen(
         onNavigateToCalculator = onNavigateToCalculator,
         modifier = modifier
     )
+
+    // A newer release only opens its page in a browser; nothing is downloaded.
+    updateState.available?.let { release ->
+        UpdateAvailableDialog(
+            release = release,
+            onOpenRelease = onOpenRelease,
+            onDismiss = onDismissUpdate
+        )
+    }
 }
 
 @Composable
@@ -101,25 +115,40 @@ fun LandingScreenContent(
         animationSpec = tween(durationMillis = 800),
         label = "progressAnimation"
     )
+    // The action keeps its space while the rules load; only its emphasis fades in,
+    // so nothing on the page moves once the data is ready.
+    val actionAlpha by animateFloatAsState(
+        targetValue = if (isDataReady) 1f else 0.55f,
+        animationSpec = tween(durationMillis = 300),
+        label = "actionAlpha"
+    )
     val currentStageText = if (isDataReady) {
         "تم تحميل ${rules.size} قاعدة، منها $reviewedRuleCount معتمدة؛ والعطلات المسجلة ${totalHolidaysCount}. لا تعتمد على الحساب قبل مراجعة القواعد والسند الرسمي."
     } else {
         "جارٍ تحميل القواعد القانونية من قاعدة البيانات..."
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = 16.dp)
     ) {
+        // The illustration follows the screen height instead of a fixed 200dp so
+        // the whole page fits a 393x851dp phone with 3-button navigation and the
+        // footer is not clipped. The column still centres when everything fits
+        // and scrolls from the top when it does not; because the action block and
+        // the stage text reserve their space, loading never re-centres the page.
+        val viewportHeight = maxHeight
+        val illustrationHeight = (maxHeight * 0.18f).coerceIn(96.dp, 170.dp)
+        val stageTextMinLines = if (maxWidth >= 360.dp) 2 else 3
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 32.dp),
+                .heightIn(min = viewportHeight)
+                .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -134,7 +163,7 @@ fun LandingScreenContent(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp)
+                        .height(illustrationHeight)
                 )
                 Text(
                     text = "ميعاد",
@@ -171,9 +200,9 @@ fun LandingScreenContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             DiamondDivider(modifier = Modifier.padding(vertical = 4.dp))
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Middle Section: Loading Status & Progress Bar
             Card(
@@ -249,61 +278,66 @@ fun LandingScreenContent(
                         text = currentStageText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        // Reserved so the swap from the loading sentence to the
+                        // loaded one cannot resize the card and shift the page.
+                        minLines = stageTextMinLines
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Bottom Section: Navigation Action & Guarantee Note
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AnimatedVisibility(
-                    visible = isDataReady,
-                    enter = fadeIn() + scaleIn()
+                // The action is composed from the start and only its emphasis
+                // changes, so its height is reserved and the page cannot jump
+                // when the rules finish loading.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(actionAlpha),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    Button(
+                        onClick = onNavigateToCalculator,
+                        enabled = isDataReady,
+                        modifier = Modifier
+                            .widthIn(max = 320.dp)
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     ) {
-                        Button(
-                            onClick = onNavigateToCalculator,
-                            modifier = Modifier
-                                .widthIn(max = 320.dp)
-                                .fillMaxWidth()
-                                .height(52.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Text(
-                                text = "استعراض الحاسبة القانونية",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
                         Text(
-                            text = "يعمل دون اتصال بالإنترنت • تُعرض حالة توثيق العطلات قبل الاعتماد",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
+                            text = "استعراض الحاسبة القانونية",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "يعمل دون اتصال بالإنترنت • تُعرض حالة توثيق العطلات قبل الاعتماد",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -339,7 +373,7 @@ fun LandingScreenContent(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = "Coded by Mohamed Atef",

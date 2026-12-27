@@ -5,7 +5,9 @@ import com.ateflaw.legaldeadlines.data.database.AppDatabase
 import com.ateflaw.legaldeadlines.data.repository.DeadlineRepositoryImpl
 import com.ateflaw.legaldeadlines.data.repository.HolidayRepositoryImpl
 import com.ateflaw.legaldeadlines.data.repository.LegalRuleRepositoryImpl
+import com.ateflaw.legaldeadlines.data.preferences.UpdatePromptStore
 import com.ateflaw.legaldeadlines.data.service.OfficialHolidayService
+import com.ateflaw.legaldeadlines.data.service.ReleaseUpdateService
 import com.ateflaw.legaldeadlines.domain.calculator.LegalDeadlineCalculator
 import com.ateflaw.legaldeadlines.domain.repository.DeadlineRepository
 import com.ateflaw.legaldeadlines.domain.repository.HolidayRepository
@@ -33,6 +35,14 @@ class AppContainer(context: Context) {
             context = appContext,
             holidayDao = database.holidayDao()
         )
+    }
+
+    val releaseUpdateService: ReleaseUpdateService by lazy {
+        ReleaseUpdateService()
+    }
+
+    val updatePromptStore: UpdatePromptStore by lazy {
+        UpdatePromptStore(appContext)
     }
 
     val legalRuleRepository: LegalRuleRepository by lazy {

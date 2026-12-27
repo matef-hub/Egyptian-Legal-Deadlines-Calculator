@@ -46,6 +46,7 @@ import com.ateflaw.legaldeadlines.presentation.viewmodel.CalculatorViewModel
 import com.ateflaw.legaldeadlines.presentation.viewmodel.DeadlineListViewModel
 import com.ateflaw.legaldeadlines.presentation.viewmodel.HolidaysViewModel
 import com.ateflaw.legaldeadlines.presentation.viewmodel.RuleCatalogViewModel
+import com.ateflaw.legaldeadlines.presentation.viewmodel.UpdateViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -96,6 +97,13 @@ class MainActivity : ComponentActivity() {
 
         val ruleCatalogViewModel: RuleCatalogViewModel by viewModels {
             RuleCatalogViewModel.factory(appContainer.legalRuleRepository)
+        }
+
+        val updateViewModel: UpdateViewModel by viewModels {
+            UpdateViewModel.provideFactory(
+                releaseUpdateService = appContainer.releaseUpdateService,
+                promptStore = appContainer.updatePromptStore
+            )
         }
 
         setContent {
@@ -217,6 +225,7 @@ class MainActivity : ComponentActivity() {
                             deadlineListViewModel = { deadlineListViewModel },
                             holidaysViewModel = { holidaysViewModel },
                             ruleCatalogViewModel = { ruleCatalogViewModel },
+                            updateViewModel = updateViewModel,
                             innerPadding = innerPadding,
                             modifier = Modifier.fillMaxSize()
                         )

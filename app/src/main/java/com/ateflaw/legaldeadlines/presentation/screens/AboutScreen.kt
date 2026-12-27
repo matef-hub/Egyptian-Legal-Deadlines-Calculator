@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,10 +27,21 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ateflaw.legaldeadlines.BuildConfig
 import com.ateflaw.legaldeadlines.R
+import com.ateflaw.legaldeadlines.presentation.components.openReleasePage
 import com.ateflaw.legaldeadlines.presentation.ui.theme.EgyptianLegalDeadlinesTheme
+import com.ateflaw.legaldeadlines.presentation.viewmodel.ManualUpdateResult
+import com.ateflaw.legaldeadlines.presentation.viewmodel.UpdateUiState
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    updateState: UpdateUiState = UpdateUiState(),
+    onCheckForUpdate: () -> Unit = {},
+    onOpenRelease: () -> Unit = {}
+) {
+    val context = LocalContext.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -89,6 +101,71 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 stringResource(R.string.about_version, BuildConfig.VERSION_NAME)
             )
         )
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                when (updateState.manualResult) {
+                    ManualUpdateResult.UP_TO_DATE -> Text(
+                        text = stringResource(R.string.update_up_to_date),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    ManualUpdateResult.FAILED -> Text(
+                        text = stringResource(R.string.update_check_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    ManualUpdateResult.NEWER -> Text(
+                        text = stringResource(
+                            R.string.update_newer_found,
+                            updateState.available?.versionName.orEmpty()
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    ManualUpdateResult.NONE -> Unit
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onCheckForUpdate,
+                        enabled = !updateState.isChecking
+                    ) {
+                        Text(
+                            text = if (updateState.isChecking) {
+                                stringResource(R.string.update_checking)
+                            } else {
+                                stringResource(R.string.update_check_action)
+                            }
+                        )
+                    }
+                    if (updateState.manualResult == ManualUpdateResult.NEWER) {
+                        TextButton(
+                            onClick = {
+                                updateState.available?.let { release ->
+                                    openReleasePage(context, release.pageUrl)
+                                    onOpenRelease()
+                                }
+                            }
+                        ) {
+                            Text(stringResource(R.string.update_open_release))
+                        }
+                    }
+                }
+            }
+        }
         Text(
             text = stringResource(R.string.about_legal_note),
             style = MaterialTheme.typography.bodySmall,
