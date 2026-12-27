@@ -64,17 +64,22 @@ import com.ateflaw.legaldeadlines.R
 import com.ateflaw.legaldeadlines.domain.model.DurationUnit
 import com.ateflaw.legaldeadlines.domain.model.LegalRule
 import com.ateflaw.legaldeadlines.domain.model.StartRule
+import com.ateflaw.legaldeadlines.presentation.components.UpdateAvailableDialog
 import com.ateflaw.legaldeadlines.presentation.components.custom.DiamondDivider
 import com.ateflaw.legaldeadlines.presentation.ui.theme.AntiqueBrass
 import com.ateflaw.legaldeadlines.presentation.ui.theme.ArefRuqaaFontFamily
 import com.ateflaw.legaldeadlines.presentation.ui.theme.EgyptianLegalDeadlinesTheme
 import com.ateflaw.legaldeadlines.presentation.viewmodel.CalculatorViewModel
+import com.ateflaw.legaldeadlines.presentation.viewmodel.UpdateUiState
 
 @Composable
 fun LandingScreen(
     viewModel: CalculatorViewModel,
     onNavigateToCalculator: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    updateState: UpdateUiState = UpdateUiState(),
+    onOpenRelease: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -84,6 +89,15 @@ fun LandingScreen(
         onNavigateToCalculator = onNavigateToCalculator,
         modifier = modifier
     )
+
+    // A newer release only opens its page in a browser; nothing is downloaded.
+    updateState.available?.let { release ->
+        UpdateAvailableDialog(
+            release = release,
+            onOpenRelease = onOpenRelease,
+            onDismiss = onDismissUpdate
+        )
+    }
 }
 
 @Composable
