@@ -38,9 +38,16 @@ def shell(cmd, timeout=120):
 
 def screen_size():
     out = shell("wm size").stdout
+    override = None
+    physical = None
     for line in out.splitlines():
-        if "Override size" in line or "Physical size" in line:
-            w, h = line.split(":")[-1].strip().split("x")
+        if "Override size" in line:
+            override = line.split(":")[-1].strip()
+        elif "Physical size" in line:
+            physical = line.split(":")[-1].strip()
+    for size in (override, physical):
+        if size and "x" in size:
+            w, h = size.split("x")
             return int(w), int(h)
     return 1080, 2340
 
@@ -126,18 +133,21 @@ def swipe_up():
     time.sleep(0.8)
 
 
-def scroll_to(needle, max_swipes=14):
+def signature(nodes):
+    return tuple((n["text"], n["x1"], n["y1"]) for n in nodes)
+
+
+def scroll_to(needle, max_swipes=18):
     """Scroll down until the text is in the tree; returns (node, nodes)."""
     nodes = snapshot()
     n = find(nodes, needle)
-    last_top = None
+    previous = None
     for _ in range(max_swipes):
         if n:
             return n, settle_snapshot()
-        first = nodes[0]["y1"] if nodes else 0
-        if last_top is not None and first == last_top:
-            break  # already at the bottom
-        last_top = first
+        if previous is not None and signature(nodes) == previous:
+            break  # nothing moved: already at the bottom
+        previous = signature(nodes)
         swipe_up()
         nodes = snapshot()
         n = find(nodes, needle)
@@ -288,15 +298,24 @@ def run_scenario(name, size, dpi, font_scale, out_dir, pkg, report):
     nodes = settle_snapshot()
     shot("%s_3_form_selected" % name, out_dir)
 
-    if tap_text("احسب", 14) is None:
-        report.append("%s: calculate button not found" % name)
-        save_dump("%s_calculate" % name, out_dir)
-        return
-
-    time.sleep(2.0)
     nodes = snapshot()
+    if find(nodes, "احتساب جديد") is None and find(nodes, "التذكير قبل الميعاد") is None:
+        pressed = False
+        for _ in range(3):
+            if tap_text("احسب", 18) is None:
+                break
+            time.sleep(2.5)
+            nodes = snapshot()
+            if find(nodes, "احتساب جديد") or find(nodes, "التذكير قبل الميعاد"):
+                pressed = True
+                break
+        if not pressed and find(nodes, "احتساب جديد") is None:
+            report.append("%s: calculate button did not open the result" % name)
+            save_dump("%s_calculate" % name, out_dir)
+            shot("%s_4_result_missing" % name, out_dir)
+            return
     if find(nodes, "احتساب جديد") is None:
-        chips, nodes = scroll_to("التذكير قبل الميعاد", 14)
+        chips, nodes = scroll_to("التذكير قبل الميعاد", 18)
         if chips is None:
             report.append("%s: result screen never appeared; on screen: %s"
                           % (name, " | ".join(n["text"][:30] for n in nodes[:6] if n["text"])))
